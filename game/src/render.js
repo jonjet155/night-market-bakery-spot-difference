@@ -234,12 +234,150 @@ function drawStar(ctx, x, y, r, filled) {
 
 export function campaignNodePositions() {
   const positions = [];
-  const rows = [220, 398, 572];
+  const rows = [262, 438, 608];
   rows.forEach((y, row) => {
     const xs = row === 1 ? [1020, 740, 460, 180] : [180, 460, 740, 1020];
     xs.forEach((x) => positions.push({ x, y }));
   });
   return positions;
+}
+
+// One unmistakable awning colour per stall, so the map reads as twelve
+// different worlds at a glance (campaign screen only; level palettes
+// inside the stalls themselves are untouched).
+const CAMPAIGN_AWNINGS = [
+  '#f2622e', '#0f766e', '#22a447', '#d61f26', '#7c3aed', '#c026d3',
+  '#e8a812', '#0284c7', '#1d4ed8', '#f472b6', '#a34a12', '#4338ca',
+];
+
+// A mini market stall: striped scalloped awning, lit interior with the
+// goods big in the window, wooden counter and posts. Locked stalls keep
+// their colours and goods under a light night veil plus a padlock.
+function drawMiniStall(ctx, level, pos, unlocked, isNext, now) {
+  const { x, y } = pos;
+  const awning = CAMPAIGN_AWNINGS[level.id - 1];
+  const isFinal = level.id === 12;
+  // warm halo in the stall's own colour
+  const halo = ctx.createRadialGradient(x, y - 8, 10, x, y - 8, 150);
+  halo.addColorStop(0, awning + '38');
+  halo.addColorStop(1, awning + '00');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 150, y - 158, 300, 300);
+  // ground shadow on the street terrace
+  ctx.fillStyle = 'rgba(8,6,30,.45)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 34, 104, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (isNext) {
+    const pulse = 5 + Math.sin(now * 0.005) * 3.5;
+    ctx.strokeStyle = 'rgba(250,204,21,.95)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.roundRect(x - 112 - pulse, y - 70 - pulse, 224 + pulse * 2, 106 + pulse * 2, 18);
+    ctx.stroke();
+  }
+  // lit interior
+  const interior = ctx.createLinearGradient(0, y - 30, 0, y + 30);
+  interior.addColorStop(0, '#fff3d6');
+  interior.addColorStop(1, level.palette.wall);
+  ctx.fillStyle = interior;
+  ctx.fillRect(x - 88, y - 30, 176, 60);
+  // back shelf line and two hanging mini lanterns inside
+  ctx.strokeStyle = 'rgba(146,64,14,.35)';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - 88, y + 2); ctx.lineTo(x + 88, y + 2); ctx.stroke();
+  for (const dx of [-70, 70]) {
+    ctx.strokeStyle = 'rgba(90,50,20,.7)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + dx, y - 30); ctx.lineTo(x + dx, y - 20); ctx.stroke();
+    ctx.fillStyle = awning + '55';
+    ctx.beginPath(); ctx.arc(x + dx, y - 13, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fbbf24';
+    ctx.beginPath(); ctx.arc(x + dx, y - 13, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+  }
+  // goods in the window: one big centrepiece, two smaller flanking it
+  drawGoodsItem(ctx, level.goods, x - 56, y + 20, 31, level.palette.accent);
+  drawGoodsItem(ctx, level.goods, x + 56, y + 20, 31, level.palette.accent);
+  drawGoodsItem(ctx, level.goods, x, y + 22, 54, level.palette.accent);
+  // wooden posts
+  ctx.fillStyle = '#6b3a17';
+  ctx.fillRect(x - 96, y - 34, 9, 68);
+  ctx.fillRect(x + 87, y - 34, 9, 68);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.strokeRect(x - 96, y - 34, 9, 68);
+  ctx.strokeRect(x + 87, y - 34, 9, 68);
+  // counter with plank lines and a trim in the awning colour
+  ctx.fillStyle = '#8a5426';
+  ctx.fillRect(x - 100, y + 18, 200, 16);
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.strokeRect(x - 100, y + 18, 200, 16);
+  ctx.strokeStyle = 'rgba(59,35,20,.55)'; ctx.lineWidth = 2;
+  for (let i = 1; i < 6; i++) {
+    ctx.beginPath();
+    ctx.moveTo(x - 100 + i * 33, y + 19);
+    ctx.lineTo(x - 100 + i * 33, y + 33);
+    ctx.stroke();
+  }
+  ctx.fillStyle = awning;
+  ctx.fillRect(x - 100, y + 18, 200, 5);
+  // striped awning with a scalloped hem
+  const awnTop = y - 62, awnBot = y - 30, awnHalf = 106;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x - awnHalf, awnBot);
+  ctx.lineTo(x - awnHalf + 16, awnTop);
+  ctx.lineTo(x + awnHalf - 16, awnTop);
+  ctx.lineTo(x + awnHalf, awnBot);
+  ctx.closePath();
+  ctx.clip();
+  const stripes = 9;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 ? '#fff6e3' : awning;
+    ctx.fillRect(x - awnHalf + (i * awnHalf * 2) / stripes, awnTop - 2,
+      (awnHalf * 2) / stripes + 1, awnBot - awnTop + 4);
+  }
+  ctx.restore();
+  ctx.strokeStyle = isFinal ? '#facc15' : INK;
+  ctx.lineWidth = isFinal ? 4 : 3;
+  ctx.beginPath();
+  ctx.moveTo(x - awnHalf, awnBot);
+  ctx.lineTo(x - awnHalf + 16, awnTop);
+  ctx.lineTo(x + awnHalf - 16, awnTop);
+  ctx.lineTo(x + awnHalf, awnBot);
+  ctx.stroke();
+  for (let i = 0; i < 9; i++) {
+    const cx = x - awnHalf + 12 + i * 23.5;
+    ctx.fillStyle = i % 2 ? '#fff6e3' : awning;
+    ctx.beginPath();
+    ctx.arc(cx, awnBot, 11.5, 0, Math.PI);
+    ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+  }
+  // level number badge on the awning's top-left corner
+  ctx.fillStyle = isFinal ? '#facc15' : CREAM;
+  ctx.beginPath(); ctx.arc(x - 92, y - 58, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 17px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(String(level.id), x - 92, y - 52);
+  if (!unlocked) {
+    // night veil: colours and goods stay visible, just dimmed
+    ctx.fillStyle = 'rgba(24,20,64,.40)';
+    ctx.beginPath();
+    ctx.roundRect(x - 108, y - 64, 216, 100, 14);
+    ctx.fill();
+    const bx = x + 92, by = y + 28;
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath(); ctx.arc(bx, by, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = '#e0e7ff'; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.arc(bx, by - 2, 6, Math.PI, 0); ctx.stroke();
+    ctx.fillStyle = '#e0e7ff';
+    ctx.beginPath(); ctx.roundRect(bx - 8, by - 2, 16, 12, 3); ctx.fill();
+    ctx.fillStyle = '#1e1b4b';
+    ctx.beginPath(); ctx.arc(bx, by + 4, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
 }
 
 export function drawCampaignScreen(ctx, state) {
@@ -251,6 +389,21 @@ export function drawCampaignScreen(ctx, state) {
   glow.addColorStop(1, 'rgba(255,176,66,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+  // stars and a crescent moon so the night sky is alive, not flat violet
+  ctx.fillStyle = '#fef9c3';
+  for (let i = 0; i < 90; i++) {
+    const sx = (i * 149) % 1260 + 10;
+    const sy = 120 + ((i * 97) % 560);
+    ctx.globalAlpha = 0.25 + ((i * 37) % 55) / 100;
+    ctx.beginPath(); ctx.arc(sx, sy, i % 7 === 0 ? 2.4 : 1.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath();
+  ctx.arc(84, 66, 27, -1.2, 1.2, true);
+  ctx.quadraticCurveTo(62, 66, 84 + 27 * Math.cos(-1.2), 66 + 27 * Math.sin(-1.2));
+  ctx.closePath();
+  ctx.fill();
   const farRoofs = [[-20, 648, 240], [200, 622, 210], [400, 656, 250], [640, 628, 220], [850, 652, 240], [1080, 624, 230]];
   ctx.fillStyle = '#2a2266';
   for (const [x, y, w] of farRoofs) {
@@ -335,98 +488,115 @@ export function drawCampaignScreen(ctx, state) {
   drawPill(ctx, 1096, 16, 160, 'STARS', `${totalStars(state.progress)} / 36`);
 
   const positions = campaignNodePositions();
-  ctx.strokeStyle = 'rgba(252,211,77,.75)';
-  ctx.lineWidth = 6;
-  ctx.setLineDash([2, 16]);
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  positions.forEach((pos, i) => {
-    if (i === 0) ctx.moveTo(pos.x, pos.y);
-    else {
-      const prev = positions[i - 1];
-      ctx.quadraticCurveTo((prev.x + pos.x) / 2, (prev.y + pos.y) / 2 + (i % 4 === 0 ? 60 : -26), pos.x, pos.y);
+  const rowYs = [positions[0].y, positions[4].y, positions[8].y];
+  // three terraced market streets: warm cobbled bands the stalls stand
+  // on, with the name/stars plaque on the terrace face below each stall
+  for (const ry of rowYs) {
+    const band = ctx.createLinearGradient(0, ry + 24, 0, ry + 88);
+    band.addColorStop(0, '#4a3060');
+    band.addColorStop(0.18, '#3d2752');
+    band.addColorStop(1, '#2a1c40');
+    ctx.fillStyle = band;
+    ctx.fillRect(0, ry + 24, STAGE_W, 64);
+    ctx.fillStyle = 'rgba(255,190,90,.5)';
+    ctx.fillRect(0, ry + 24, STAGE_W, 3);
+    ctx.fillStyle = 'rgba(255,214,150,.10)';
+    for (let i = 0; i < 44; i++) {
+      const cx = (i * 127 + ry) % 1250 + 14;
+      const cy = ry + 36 + ((i * 41) % 48);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, 13, 4.5, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-  });
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.lineCap = 'butt';
+    // string lights along the street edge
+    for (let i = 0; i < 32; i++) {
+      ctx.fillStyle = bulbColors[i % 4];
+      ctx.globalAlpha = 0.75;
+      ctx.beginPath();
+      ctx.arc(20 + i * 40, ry + 31, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    // lantern poles in the gaps between stalls
+    for (const px of [36, 320, 600, 880, 1244]) {
+      ctx.strokeStyle = '#241a3d';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(px, ry + 30); ctx.lineTo(px, ry - 52); ctx.stroke();
+      const lampGlow = ctx.createRadialGradient(px, ry - 60, 2, px, ry - 60, 34);
+      lampGlow.addColorStop(0, 'rgba(251,191,36,.55)');
+      lampGlow.addColorStop(1, 'rgba(251,191,36,0)');
+      ctx.fillStyle = lampGlow;
+      ctx.fillRect(px - 34, ry - 94, 68, 68);
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.arc(px, ry - 60, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#241a3d';
+      ctx.beginPath();
+      ctx.moveTo(px - 11, ry - 66); ctx.lineTo(px, ry - 76); ctx.lineTo(px + 11, ry - 66);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  // golden stepping dots where the street turns down to the next terrace
+  ctx.fillStyle = 'rgba(252,211,77,.85)';
+  for (const [tx, ty] of [[1020, rowYs[0]], [180, rowYs[1]]]) {
+    for (let i = 1; i <= 3; i++) {
+      ctx.beginPath();
+      ctx.arc(tx, ty + 88 + i * 15, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
   LEVELS.forEach((level, i) => {
     const pos = positions[i];
     const unlocked = level.id <= state.progress.unlocked;
     const isNext = level.id === state.progress.unlocked && !(state.progress.stars[level.id] > 0);
     const isFinal = level.id === 12;
-    const r = isFinal ? 52 : 44;
-    if (isNext) {
-      const pulse = 6 + Math.sin(state.now * 0.005) * 4;
-      ctx.strokeStyle = 'rgba(250,204,21,.9)';
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(pos.x, pos.y, r + pulse, 0, Math.PI * 2); ctx.stroke();
-    }
-    ctx.fillStyle = unlocked ? level.palette.wall : '#57529e';
-    ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = isFinal ? '#facc15' : level.palette.awningA;
-    ctx.lineWidth = isFinal ? 7 : 5;
-    ctx.stroke();
-    // the stall icon always shows; locked stalls are dimmed under a
-    // violet veil with a small padlock badge in the node's corner
-    ctx.save();
-    ctx.beginPath(); ctx.arc(pos.x, pos.y, r - 3, 0, Math.PI * 2); ctx.clip();
-    if (!unlocked) ctx.globalAlpha = 0.82;
-    drawGoodsItem(ctx, level.goods, pos.x, pos.y + 28, 42, level.palette.accent);
-    ctx.restore();
-    if (!unlocked) {
-      ctx.fillStyle = 'rgba(43,38,96,.26)';
-      ctx.beginPath(); ctx.arc(pos.x, pos.y, r - 3, 0, Math.PI * 2); ctx.fill();
-      const bx = pos.x + r * 0.72;
-      const by = pos.y + r * 0.72;
-      ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.strokeStyle = '#e0e7ff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(bx, by - 2, 5.5, Math.PI, 0); ctx.stroke();
-      ctx.fillStyle = '#e0e7ff';
-      ctx.beginPath(); ctx.roundRect(bx - 7.5, by - 2, 15, 11, 3); ctx.fill();
-      ctx.fillStyle = '#1e1b4b';
-      ctx.beginPath(); ctx.arc(bx, by + 3.5, 2.4, 0, Math.PI * 2); ctx.fill();
-    }
-    ctx.fillStyle = unlocked ? INK : '#c7d2fe';
-    ctx.font = 'bold 18px Georgia, serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(String(level.id), pos.x, pos.y - r + 22);
-    ctx.fillStyle = unlocked ? '#ffffff' : '#a5b4fc';
-    ctx.font = 'bold 20px Georgia, serif';
-    ctx.textAlign = 'center';
-    const nameY = pos.y + r + 24;
-    ctx.fillText(level.name, pos.x, nameY);
-    // slim special-stall label under the name (Twin Hunt / Finale)
-    let starsY = nameY + 22;
+    drawMiniStall(ctx, level, pos, unlocked, isNext, state.now);
+    // special-stall sign board above the awning (Twin Hunt / Finale)
     if (level.tag) {
-      ctx.font = 'bold 14px Georgia, serif';
-      const tagW = ctx.measureText(level.tag).width + 22;
+      ctx.font = 'bold 15px Georgia, serif';
+      const tagW = ctx.measureText(level.tag).width + 26;
+      ctx.strokeStyle = '#241a3d'; ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(pos.x - tagW / 2 + 12, pos.y - 80);
+      ctx.lineTo(pos.x - tagW / 2 + 12, pos.y - 58);
+      ctx.moveTo(pos.x + tagW / 2 - 12, pos.y - 80);
+      ctx.lineTo(pos.x + tagW / 2 - 12, pos.y - 58);
+      ctx.stroke();
       ctx.fillStyle = isFinal ? '#7c2d12' : '#0e7490';
       ctx.beginPath();
-      ctx.roundRect(pos.x - tagW / 2, nameY + 6, tagW, 21, 10.5);
+      ctx.roundRect(pos.x - tagW / 2, pos.y - 84, tagW, 25, 12.5);
       ctx.fill();
       ctx.strokeStyle = isFinal ? '#facc15' : '#67e8f9';
-      ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = isFinal ? '#fde68a' : '#ecfeff';
-      ctx.fillText(level.tag, pos.x, nameY + 21);
-      starsY = nameY + 40;
-    }
-    const stars = state.progress.stars[level.id] || 0;
-    for (let s = 0; s < 3; s++) {
-      drawStar(ctx, pos.x - 24 + s * 24, starsY, 10.5, s < stars);
-    }
-    // gold-time target under the stars of every open stall
-    if (unlocked) {
-      ctx.fillStyle = '#fcd34d';
-      ctx.font = 'bold 15px Georgia, serif';
       ctx.textAlign = 'center';
-      ctx.fillText(`Gold ${formatClock(level.goldSeconds)}`, pos.x, starsY + 22);
+      ctx.fillText(level.tag, pos.x, pos.y - 67);
+    }
+    // name plaque on the terrace face
+    ctx.fillStyle = unlocked ? '#ffffff' : '#c3cbfa';
+    ctx.font = 'bold 21px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(level.name, pos.x, pos.y + 54);
+    // stars and the gold-time target share one line under the name
+    const stars = state.progress.stars[level.id] || 0;
+    const starsY = pos.y + 74;
+    if (unlocked) {
+      for (let s = 0; s < 3; s++) {
+        drawStar(ctx, pos.x - 68 + s * 24, starsY, 10.5, s < stars);
+      }
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 16px Georgia, serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`Gold ${formatClock(level.goldSeconds)}`, pos.x - 2, starsY + 6);
+      ctx.textAlign = 'center';
+    } else {
+      for (let s = 0; s < 3; s++) {
+        drawStar(ctx, pos.x - 24 + s * 24, starsY, 10.5, s < stars);
+      }
     }
     if (unlocked) {
-      state.buttons.push({ x: pos.x - r, y: pos.y - r, w: r * 2, h: r * 2, action: `level:${level.id}` });
+      state.buttons.push({ x: pos.x - 108, y: pos.y - 66, w: 216, h: 104, action: `level:${level.id}` });
     }
   });
 

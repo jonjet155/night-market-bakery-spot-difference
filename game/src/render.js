@@ -39,54 +39,63 @@ export function drawButton(ctx, state, x, y, w, h, label, action, options = {}) 
   state.buttons.push({ x, y, w, h, action });
 }
 
-function drawPill(ctx, x, y, w, label, value, danger = false) {
+function drawPill(ctx, x, y, w, label, value, danger = false, h = 58) {
   ctx.fillStyle = danger ? '#dc2626' : CREAM;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, 58, 16);
+  ctx.roundRect(x, y, w, h, 16);
   ctx.fill();
   ctx.strokeStyle = danger ? '#7f1d1d' : '#b45309';
   ctx.lineWidth = 3;
   ctx.stroke();
+  const slim = h < 58;
   ctx.fillStyle = danger ? '#ffffff' : '#92400e';
-  ctx.font = 'bold 14px Georgia, serif';
+  ctx.font = `bold ${slim ? 13 : 14}px Georgia, serif`;
   ctx.textAlign = 'center';
-  ctx.fillText(label, x + w / 2, y + 20);
+  ctx.fillText(label, x + w / 2, y + (slim ? 17 : 20));
   ctx.fillStyle = danger ? '#ffffff' : INK;
   ctx.font = 'bold 27px Georgia, serif';
-  ctx.fillText(value, x + w / 2, y + 49);
+  ctx.fillText(value, x + w / 2, y + (slim ? 44 : 49));
 }
 
-export function drawFoundMarker(ctx, diff, now) {
-  const r = Math.min(48, Math.max(27, diff.r * 0.84));
+export function drawFoundMarker(ctx, diff, now, big = false) {
+  // big = cover staging: ring, badge and check oversized so a find
+  // still reads clearly at thumbnail size.
+  const r = big
+    ? Math.min(56, Math.max(34, diff.r))
+    : Math.min(48, Math.max(27, diff.r * 0.84));
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 9;
+  ctx.lineWidth = big ? 12 : 9;
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2); ctx.stroke();
   ctx.strokeStyle = '#16a34a';
-  ctx.lineWidth = 5.5;
+  ctx.lineWidth = big ? 7.5 : 5.5;
   ctx.beginPath(); ctx.arc(diff.x, diff.y, r, 0, Math.PI * 2); ctx.stroke();
   // check badge at the top of the ring
   const bx = diff.x + r * 0.72;
   const by = diff.y - r * 0.72;
+  const badgeR = big ? 19 : 14;
   ctx.fillStyle = '#16a34a';
-  ctx.beginPath(); ctx.arc(bx, by, 14, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; ctx.stroke();
-  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(bx, by, badgeR, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = big ? 4 : 3; ctx.stroke();
+  ctx.strokeStyle = '#ffffff'; ctx.lineWidth = big ? 6 : 4; ctx.lineCap = 'round';
+  const k = badgeR / 14;
   ctx.beginPath();
-  ctx.moveTo(bx - 6, by);
-  ctx.lineTo(bx - 1.5, by + 5);
-  ctx.lineTo(bx + 7, by - 5);
+  ctx.moveTo(bx - 6 * k, by);
+  ctx.lineTo(bx - 1.5 * k, by + 5 * k);
+  ctx.lineTo(bx + 7 * k, by - 5 * k);
   ctx.stroke();
   ctx.lineCap = 'butt';
   // sparkles so a find feels celebrated even in a still frame
   ctx.fillStyle = '#fde047';
+  const sp = big ? 10 : 7;
+  const sp2 = big ? 3.6 : 2.5;
   for (let i = 0; i < 4; i++) {
     const a = now * 0.0012 + i * Math.PI / 2 + diff.x * 0.01;
-    const sx = diff.x + Math.cos(a) * (r + 13);
-    const sy = diff.y + Math.sin(a) * (r + 13);
+    const sx = diff.x + Math.cos(a) * (r + (big ? 17 : 13));
+    const sy = diff.y + Math.sin(a) * (r + (big ? 17 : 13));
     ctx.beginPath();
-    ctx.moveTo(sx, sy - 7); ctx.lineTo(sx + 2.5, sy - 2.5); ctx.lineTo(sx + 7, sy);
-    ctx.lineTo(sx + 2.5, sy + 2.5); ctx.lineTo(sx, sy + 7); ctx.lineTo(sx - 2.5, sy + 2.5);
-    ctx.lineTo(sx - 7, sy); ctx.lineTo(sx - 2.5, sy - 2.5);
+    ctx.moveTo(sx, sy - sp); ctx.lineTo(sx + sp2, sy - sp2); ctx.lineTo(sx + sp, sy);
+    ctx.lineTo(sx + sp2, sy + sp2); ctx.lineTo(sx, sy + sp); ctx.lineTo(sx - sp2, sy + sp2);
+    ctx.lineTo(sx - sp, sy); ctx.lineTo(sx - sp2, sy - sp2);
     ctx.closePath(); ctx.fill();
   }
 }
@@ -121,7 +130,104 @@ function drawPanelWithMarkers(ctx, state, origin, mutatedKinds, shakeX) {
   ctx.stroke();
 }
 
+// Cover staging panel: the 604x560 scene is scaled to the full panel
+// height (648px, x1.157) and centre-cropped sideways, so both pictures
+// fill the frame and every difference reads bigger. The crop keeps the
+// price board (x>=46) and the moon ring (x<=575) fully inside; only
+// empty sky/awning edges are trimmed. Scene colours get a brightness /
+// saturation lift; markers are drawn unfiltered and oversized.
+const COVER_PANELS = [
+  { x: 10, y: 70, w: 623, h: 648 },
+  { x: 647, y: 70, w: 623, h: 648 },
+];
+
+function drawCoverPanel(ctx, state, rect, mutatedKinds) {
+  const scale = rect.h / PANEL_H;
+  const offsetX = -50; // display px trimmed from the scene's left edge
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(rect.x, rect.y, rect.w, rect.h, 14);
+  ctx.clip();
+  ctx.translate(rect.x + offsetX, rect.y);
+  ctx.scale(scale, scale);
+  ctx.filter = 'brightness(1.05) saturate(1.22) contrast(1.06)';
+  drawStallPanel(ctx, state.level, mutatedKinds);
+  ctx.filter = 'none';
+  for (const index of state.found) {
+    drawFoundMarker(ctx, state.level.differences[index], state.now, true);
+  }
+  ctx.restore();
+  ctx.save();
+  ctx.shadowColor = 'rgba(245,158,11,.55)';
+  ctx.shadowBlur = 18;
+  ctx.strokeStyle = '#f59e0b';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(rect.x - 2, rect.y - 2, rect.w + 4, rect.h + 4, 16);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCoverScreen(ctx, state) {
+  drawNightBackdrop(ctx);
+  const glow = ctx.createRadialGradient(640, 400, 80, 640, 400, 760);
+  glow.addColorStop(0, 'rgba(255,176,66,.15)');
+  glow.addColorStop(1, 'rgba(255,176,66,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+  const total = state.level.differences.length;
+  const foundCount = state.found.size;
+  const remaining = total - foundCount;
+
+  // slim header: title/subtitle left, counter pills right, one row
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 34px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('NIGHT MARKET BAKERY', 14, 36);
+  ctx.fillStyle = '#fcd34d';
+  ctx.font = 'bold 19px Georgia, serif';
+  ctx.fillText(`Spot the Difference  ·  Level ${state.level.id} — ${state.level.name}`, 16, 61);
+  drawPill(ctx, 548, 8, 256, 'FOUND', `${foundCount}/${total} · ${remaining} TO GO`, false, 52);
+  drawPill(ctx, 816, 8, 128, 'TIME', formatClock(state.timeLeft), state.timeLeft < 30, 52);
+  drawPill(ctx, 956, 8, 132, 'SCORE', String(state.score), false, 52);
+  drawButton(ctx, state, 1100, 8, 166, 52, state.muted ? 'SOUND OFF' : 'SOUND ON', 'mute', { fontSize: 17 });
+
+  const allKinds = state.level.differences.map((diff) => diff.kind);
+  drawCoverPanel(ctx, state, COVER_PANELS[0], []);
+  drawCoverPanel(ctx, state, COVER_PANELS[1], allKinds);
+
+  // slim footer: instruction + progress pips left, actions right
+  ctx.fillStyle = '#e0e7ff';
+  ctx.font = '19px Georgia, serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Click a difference in either picture. A wrong click costs 5 seconds.', 14, 748);
+  for (let i = 0; i < total; i++) {
+    const x = 27 + i * 38;
+    ctx.fillStyle = state.found.has(i) ? '#22c55e' : 'rgba(255,255,255,.22)';
+    ctx.beginPath(); ctx.arc(x, 774, 13, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 2.5; ctx.stroke();
+    if (state.found.has(i)) {
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - 6, 774); ctx.lineTo(x - 1.5, 780); ctx.lineTo(x + 7, 767);
+      ctx.stroke();
+      ctx.lineCap = 'butt';
+    }
+  }
+  ctx.fillStyle = '#a5b4fc';
+  ctx.font = '15px Georgia, serif';
+  ctx.fillText(`Mistakes ${state.mistakes}   ·   Keys: H hint · P pause · M map`, 300, 780);
+  drawButton(ctx, state, 700, 730, 150, 52, `HINT (${state.hintsLeft})`, 'hint', { primary: state.hintsLeft > 0 });
+  drawButton(ctx, state, 862, 730, 112, 52, 'PAUSE', 'pause');
+  drawButton(ctx, state, 986, 730, 112, 52, 'MAP', 'map');
+  drawButton(ctx, state, 1110, 730, 156, 52, 'RESTART', 'restart', { fontSize: 17 });
+}
+
 export function drawPlayScreen(ctx, state) {
+  if (state.coverLayout) {
+    drawCoverScreen(ctx, state);
+    return;
+  }
   drawNightBackdrop(ctx);
   const total = state.level.differences.length;
   const foundCount = state.found.size;

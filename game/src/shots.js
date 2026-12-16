@@ -11,6 +11,9 @@ export function applyShotStaging(state, shot, startLevel) {
   state.frozen = true;
   state.now = 4200;
   if (shot === 'cover') {
+    // Cover clarity layout: panels zoomed to fill the frame, slim
+    // header/footer, oversized found rings (render.js cover branch).
+    state.coverLayout = true;
     startLevel(1);
     state.found = new Set([0, 1, 2]);
     state.timeLeft = 84;

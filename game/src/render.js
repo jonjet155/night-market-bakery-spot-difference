@@ -23,7 +23,7 @@ function drawNightBackdrop(ctx) {
 
 export function drawButton(ctx, state, x, y, w, h, label, action, options = {}) {
   const primary = options.primary;
-  ctx.fillStyle = primary ? '#e4572e' : 'rgba(255,247,224,.94)';
+  ctx.fillStyle = primary ? (options.primaryColor || '#e4572e') : 'rgba(255,247,224,.94)';
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, 14);
   ctx.fill();
@@ -723,15 +723,22 @@ export function drawResultScreen(ctx, state) {
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 44px Georgia, serif';
   ctx.textAlign = 'left';
-  ctx.fillText(result.won ? 'STALL COMPLETE!' : "TIME'S UP!", 36, 62);
+  ctx.fillText(result.won ? 'STALL COMPLETE!' : "TIME'S UP!", 28, 46);
   ctx.fillStyle = '#fcd34d';
   ctx.font = 'bold 23px Georgia, serif';
   const resultMode = state.level.mode === 'twin-hunt' ? ' · Twin Hunt' : '';
-  ctx.fillText(`Level ${state.level.id} — ${state.level.name}${resultMode}`, 38, 98);
+  ctx.fillText(`Level ${state.level.id} — ${state.level.name}${resultMode}`, 30, 82);
 
+  // The panel and the score card fill the frame together, like the
+  // play and campaign screens: no empty navy band under either one.
+  // The scene scales up to the full content height and the card
+  // takes the remaining width. The height leaves room for the found
+  // rings to sparkle past the panel edge without leaving the frame.
+  const contentY = 108, contentH = 656;
+  const panelScale = contentH / PANEL_H;
   ctx.save();
-  ctx.translate(36, 128);
-  ctx.scale(0.94, 0.94);
+  ctx.translate(24, contentY);
+  ctx.scale(panelScale, panelScale);
   drawStallPanel(ctx, state.level, state.level.differences.map((diff) => diff.kind));
   for (const index of state.found) {
     drawFoundMarker(ctx, state.level.differences[index], state.now);
@@ -739,10 +746,10 @@ export function drawResultScreen(ctx, state) {
   ctx.restore();
   ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.roundRect(33, 125, PANEL_W * 0.94 + 6, PANEL_H * 0.94 + 6, 14);
+  ctx.roundRect(21, contentY - 3, PANEL_W * panelScale + 6, contentH + 6, 14);
   ctx.stroke();
 
-  const cardX = 648, cardY = 128, cardW = 596, cardH = 526;
+  const cardX = 760, cardY = contentY, cardW = 496, cardH = contentH;
   ctx.fillStyle = CREAM;
   ctx.beginPath();
   ctx.roundRect(cardX, cardY, cardW, cardH, 24);
@@ -751,33 +758,33 @@ export function drawResultScreen(ctx, state) {
 
   if (result.won) {
     for (let s = 0; s < 3; s++) {
-      drawStar(ctx, cardX + cardW / 2 - 84 + s * 84, cardY + 78, 40, s < result.stars);
+      drawStar(ctx, cardX + cardW / 2 - 88 + s * 88, cardY + 92, 42, s < result.stars);
     }
     ctx.fillStyle = INK;
-    ctx.font = 'bold 27px Georgia, serif';
+    ctx.font = 'bold 28px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(result.stars === 3 ? 'Perfect eyes!' : result.stars === 2 ? 'Sharp hunting!' : 'You found them all!', cardX + cardW / 2, cardY + 150);
+    ctx.fillText(result.stars === 3 ? 'Perfect eyes!' : result.stars === 2 ? 'Sharp hunting!' : 'You found them all!', cardX + cardW / 2, cardY + 178);
   } else {
     ctx.fillStyle = INK;
     ctx.font = 'bold 27px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${state.found.size} of ${state.level.differences.length} differences found`, cardX + cardW / 2, cardY + 96);
+    ctx.fillText(`${state.found.size} of ${state.level.differences.length} differences found`, cardX + cardW / 2, cardY + 110);
     ctx.font = '21px Georgia, serif';
-    ctx.fillText('The market stays open — try once more.', cardX + cardW / 2, cardY + 134);
+    ctx.fillText('The market stays open — try once more.', cardX + cardW / 2, cardY + 150);
   }
 
   // medal row: medal disc + gold target against your time
   const medal = result.won ? (result.medal || medalFor(result.timeUsed, state.level.goldSeconds)) : null;
   const medalColors = { Gold: '#f59e0b', Silver: '#9ca3af', Bronze: '#b45309' };
-  const medalRowY = cardY + 168;
+  const medalRowY = cardY + 206;
   ctx.fillStyle = '#fffbeb';
   ctx.beginPath();
-  ctx.roundRect(cardX + 36, medalRowY, cardW - 72, 52, 16);
+  ctx.roundRect(cardX + 28, medalRowY, cardW - 56, 68, 16);
   ctx.fill();
   ctx.strokeStyle = '#e7c98a'; ctx.lineWidth = 2.5; ctx.stroke();
   if (medal) {
-    const mx = cardX + 74;
-    const my = medalRowY + 28;
+    const mx = cardX + 66;
+    const my = medalRowY + 36;
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.moveTo(mx - 11, my - 16); ctx.lineTo(mx - 2, my - 8); ctx.lineTo(mx - 7, my + 4); ctx.lineTo(mx - 14, my - 2);
@@ -794,12 +801,14 @@ export function drawResultScreen(ctx, state) {
     drawStar(ctx, mx, my + 2, 8, true);
   }
   ctx.fillStyle = INK;
-  ctx.font = 'bold 20px Georgia, serif';
   ctx.textAlign = 'center';
-  const medalText = medal
-    ? `${medal} medal  ·  Gold target ${formatClock(state.level.goldSeconds)}  ·  Your time ${formatClock(result.timeUsed)}`
-    : `Gold target ${formatClock(state.level.goldSeconds)}  ·  Your time ${formatClock(result.timeUsed)}`;
-  ctx.fillText(medalText, cardX + cardW / 2 + (medal ? 30 : 0), medalRowY + 34);
+  const medalTextX = cardX + cardW / 2 + (medal ? 34 : 0);
+  if (medal) {
+    ctx.font = 'bold 21px Georgia, serif';
+    ctx.fillText(`${medal} medal`, medalTextX, medalRowY + 29);
+  }
+  ctx.font = 'bold 19px Georgia, serif';
+  ctx.fillText(`Gold target ${formatClock(state.level.goldSeconds)}  ·  Your time ${formatClock(result.timeUsed)}`, medalTextX, medalRowY + (medal ? 56 : 42));
 
   const stats = [
     ['SCORE', String(result.score)],
@@ -808,36 +817,39 @@ export function drawResultScreen(ctx, state) {
     ['MISTAKES', String(state.mistakes)],
   ];
   stats.forEach(([label, value], i) => {
-    const x = cardX + 36 + (i % 2) * 272;
-    const y = cardY + 232 + Math.floor(i / 2) * 92;
+    const x = cardX + 28 + (i % 2) * 228;
+    const y = cardY + 306 + Math.floor(i / 2) * 114;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.roundRect(x, y, 252, 84, 16);
+    ctx.roundRect(x, y, 212, 96, 16);
     ctx.fill();
     ctx.strokeStyle = '#e7c98a'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = '#92400e';
     ctx.font = 'bold 16px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(label, x + 126, y + 30);
+    ctx.fillText(label, x + 106, y + 34);
     ctx.fillStyle = INK;
-    ctx.font = 'bold 38px Georgia, serif';
-    ctx.fillText(value, x + 126, y + 72);
+    ctx.font = 'bold 40px Georgia, serif';
+    ctx.fillText(value, x + 106, y + 80);
   });
 
-  const buttonY = cardY + cardH - 92;
+  const buttonY = cardY + cardH - 96;
+  // deeper burnt orange than the play-screen primary so the white
+  // label clears 4.5:1 contrast on this card
+  const primaryOpts = { primary: true, primaryColor: '#c2410c', fontSize: 21 };
   if (result.won && state.level.id < 12) {
-    drawButton(ctx, state, cardX + 36, buttonY, 252, 62, 'NEXT STALL →', 'next', { primary: true, fontSize: 23 });
+    drawButton(ctx, state, cardX + 28, buttonY, 212, 68, 'NEXT STALL →', 'next', primaryOpts);
   } else if (!result.won) {
-    drawButton(ctx, state, cardX + 36, buttonY, 252, 62, 'TRY AGAIN', 'restart', { primary: true, fontSize: 23 });
+    drawButton(ctx, state, cardX + 28, buttonY, 212, 68, 'TRY AGAIN', 'restart', primaryOpts);
   } else {
-    drawButton(ctx, state, cardX + 36, buttonY, 252, 62, 'MARKET MAP', 'map', { primary: true, fontSize: 23 });
+    drawButton(ctx, state, cardX + 28, buttonY, 212, 68, 'MARKET MAP', 'map', primaryOpts);
   }
-  drawButton(ctx, state, cardX + 308, buttonY, 252, 62, result.won && state.level.id < 12 ? 'REPLAY' : 'MAP', result.won && state.level.id < 12 ? 'restart' : 'map', { fontSize: 23 });
+  drawButton(ctx, state, cardX + 256, buttonY, 212, 68, result.won && state.level.id < 12 ? 'REPLAY' : 'MAP', result.won && state.level.id < 12 ? 'restart' : 'map', { fontSize: 21 });
   if (result.won && state.level.id < 12) {
     ctx.fillStyle = '#92400e';
     ctx.font = '17px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Press M for the market map', cardX + cardW / 2, buttonY - 8);
+    ctx.fillText('Press M for the market map', cardX + cardW / 2, buttonY - 14);
   }
 }
 

@@ -639,10 +639,11 @@ export function drawToyShopProps(ctx) {
 }
 
 // The Satay Grill gets its own dressing so it reads as a different
-// world at thumbnail size, not the bakery recoloured: a dark bamboo
-// wall lit by grill-fire glow (against the Bakery's cream and the Toy
-// Shop's lilac), ketupat and chilli strings hanging by the sign, red
-// paper lanterns, and a charcoal grill cart with skewers over glowing
+// world at thumbnail size, not the bakery recoloured: a warm bamboo
+// wall lit by grill-fire glow, in the same bright value family as the
+// Bakery's cream and the Toy Shop's lilac, ketupat and chilli strings
+// hanging by the sign, red paper lanterns, and a charcoal grill cart
+// with skewers over glowing
 // coals in front of the counter. Every prop is identical in both
 // panels and clear of the level's difference anchors (chimney smoke,
 // chalk price, cat, counter skewers, the two twin skewers). No extra
@@ -675,28 +676,30 @@ function drawKetupat(ctx, x, y) {
 }
 
 export function drawSatayBackdrop(ctx) {
-  // dark bamboo wall: the one dark interior in the market
+  // warm bamboo wall: sun-bleached slats in the same bright value
+  // family as the other stalls' interiors, deepening toward the
+  // counter so the orange skewers and red lanterns still pop
   const grad = ctx.createLinearGradient(0, 196, 0, 506);
-  grad.addColorStop(0, '#0f2a22');
-  grad.addColorStop(0.6, '#173c30');
-  grad.addColorStop(1, '#1e4a38');
+  grad.addColorStop(0, '#fbe7bd');
+  grad.addColorStop(0.6, '#f3d9a4');
+  grad.addColorStop(1, '#e9c78a');
   ctx.fillStyle = grad;
   ctx.fillRect(36, 196, 532, 310);
   for (let i = 0; i < 14; i++) {
     const x = 36 + i * 38;
-    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.16)';
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.20)' : 'rgba(146,64,14,.07)';
     ctx.fillRect(x, 196, 38, 310);
-    ctx.strokeStyle = 'rgba(6,24,18,.65)'; ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(122,82,32,.38)'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x, 506); ctx.stroke();
-    ctx.strokeStyle = 'rgba(190,242,100,.10)';
+    ctx.strokeStyle = 'rgba(146,64,14,.28)';
     for (const y of [252, 330, 408]) {
       ctx.beginPath(); ctx.moveTo(x + 3, y + (i % 3) * 9); ctx.lineTo(x + 35, y + (i % 3) * 9); ctx.stroke();
     }
   }
   // grill-fire glow washing up the wall behind the shelves
   const glow = ctx.createRadialGradient(302, 470, 40, 302, 470, 380);
-  glow.addColorStop(0, 'rgba(255,138,42,.34)');
-  glow.addColorStop(0.55, 'rgba(255,110,30,.14)');
+  glow.addColorStop(0, 'rgba(255,138,42,.30)');
+  glow.addColorStop(0.55, 'rgba(255,110,30,.13)');
   glow.addColorStop(1, 'rgba(255,110,30,0)');
   ctx.fillStyle = glow;
   ctx.fillRect(36, 196, 532, 310);

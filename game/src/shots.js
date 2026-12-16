@@ -44,7 +44,7 @@ export function applyShotStaging(state, shot, startLevel) {
   } else if (shot === 'result') {
     // Satay Grill, not a second bakery: the cover already shows the
     // Bakery and the hard shot the Toy Shop, so the result sells a
-    // fourth world — dark bamboo wall, red lanterns, grill fire.
+    // fourth world — warm bamboo wall, red lanterns, grill fire.
     startLevel(4);
     state.found = new Set(state.level.differences.map((_, i) => i));
     state.mistakes = 0;

@@ -25,15 +25,18 @@ export function applyShotStaging(state, shot, startLevel) {
       bestScore: {},
     };
   } else if (shot === 'hard') {
-    startLevel(12);
-    state.found = new Set([0, 1, 2]);
+    // Toy Shop, not a third bakery: the contact sheet already shows the
+    // Bakery on the cover and the result, so this shot sells scene
+    // variety — violet awning, toy balls, balloons, teddy, toy train.
+    startLevel(5);
+    state.found = new Set([2, 4, 5]);
     state.timeLeft = 24;
     state.score = 610;
     state.mistakes = 2;
     state.chain = 3;
     state.bestChain = 3;
     state.hintsLeft = 2;
-    state.hintIndex = 3;
+    state.hintIndex = 1;
     state.hintUntil = state.now + 60000;
   } else if (shot === 'result') {
     startLevel(1);

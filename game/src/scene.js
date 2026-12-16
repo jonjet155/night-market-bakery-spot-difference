@@ -498,6 +498,146 @@ export function drawCat(ctx, level, mutated) {
   }
 }
 
+// The Toy Shop gets its own dressing so it reads as a different place,
+// not the bakery recoloured: polka-dot wallpaper, a star garland framing
+// the sign, balloons on the left post, a teddy on the counter and a toy
+// train on the rug. Every prop is identical in both panels and clear of
+// the level's difference anchors (sign, shelf, star, teapot, stool, jar).
+function starPath(ctx, x, y, r) {
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -Math.PI / 2 + i * Math.PI / 5;
+    const rad = i % 2 ? r * 0.45 : r;
+    const px = x + Math.cos(a) * rad;
+    const py = y + Math.sin(a) * rad;
+    if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+}
+
+export function drawToyShopBackdrop(ctx) {
+  const dotColors = ['rgba(167,139,250,.4)', 'rgba(244,114,182,.35)', 'rgba(56,189,248,.35)'];
+  for (let row = 0; row < 3; row++) {
+    for (let col = 0; col < 9; col++) {
+      ctx.fillStyle = dotColors[(col + row) % dotColors.length];
+      ctx.beginPath();
+      ctx.arc(72 + col * 58 + (row % 2) * 29, 302 + row * 78, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  // star garlands swagging from the posts to the sign board
+  const swags = [[48, 250, 115, 282, 184, 264], [420, 264, 489, 282, 556, 250]];
+  const starColors = ['#f472b6', '#38bdf8', '#facc15', '#4ade80'];
+  for (const [x0, y0, cx, cy, x1, y1] of swags) {
+    ctx.strokeStyle = 'rgba(76,29,149,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0);
+    ctx.quadraticCurveTo(cx, cy, x1, y1);
+    ctx.stroke();
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5;
+      const x = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1;
+      const y = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1;
+      ctx.fillStyle = starColors[i % starColors.length];
+      starPath(ctx, x, y + 8, 8);
+      ctx.fill();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+    }
+  }
+}
+
+export function drawToyShopProps(ctx) {
+  // balloon bunch tied to the left post
+  const balloons = [[54, 286, 23, '#ec4899'], [88, 262, 20, '#38bdf8'], [60, 330, 19, '#f59e0b']];
+  ctx.strokeStyle = 'rgba(51,32,15,.8)'; ctx.lineWidth = 2;
+  for (const [x, y, r] of balloons) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + r + 4);
+    ctx.quadraticCurveTo(x - 6, y + r + 26, 42, 364);
+    ctx.stroke();
+  }
+  for (const [x, y, r, color] of balloons) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 0.88, r, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 5, y + r - 1); ctx.lineTo(x + 5, y + r - 1); ctx.lineTo(x, y + r + 6);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.75)';
+    ctx.beginPath();
+    ctx.ellipse(x - r * 0.35, y - r * 0.4, r * 0.22, r * 0.34, -0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // teddy bear sitting on the counter, clear of the flower vase
+  const tx = 502, tBase = 486;
+  ctx.fillStyle = '#92400e';
+  for (const dx of [-18, 18]) {
+    ctx.beginPath(); ctx.ellipse(tx + dx, tBase - 8, 13, 9, dx < 0 ? 0.5 : -0.5, 0, Math.PI * 2);
+    ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(tx + dx * 1.25, tBase - 34, 8, 15, dx < 0 ? 0.7 : -0.7, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.ellipse(tx, tBase - 26, 20, 24, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.ellipse(tx, tBase - 20, 11, 14, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#92400e';
+  for (const dx of [-14, 14]) {
+    ctx.beginPath(); ctx.arc(tx + dx, tBase - 74, 8, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fda4af';
+    ctx.beginPath(); ctx.arc(tx + dx, tBase - 74, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#92400e';
+  }
+  ctx.beginPath(); ctx.arc(tx, tBase - 62, 17, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fde68a';
+  ctx.beginPath(); ctx.ellipse(tx, tBase - 56, 8, 6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = INK;
+  for (const dx of [-6, 6]) {
+    ctx.beginPath(); ctx.arc(tx + dx, tBase - 66, 2.4, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.beginPath(); ctx.ellipse(tx, tBase - 59, 3.4, 2.6, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ec4899';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(tx, tBase - 44);
+    ctx.lineTo(tx + side * 11, tBase - 50);
+    ctx.lineTo(tx + side * 11, tBase - 38);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
+  }
+  // toy train crossing the rug, stopping clear of the stool
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+  ctx.fillStyle = '#0f766e';
+  roundRectPath(ctx, 188, 518, 52, 22, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#db2777';
+  roundRectPath(ctx, 222, 500, 20, 40, 4); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fef9c3';
+  ctx.fillRect(227, 506, 11, 12); ctx.strokeRect(227, 506, 11, 12);
+  ctx.fillStyle = '#334155';
+  ctx.fillRect(196, 500, 10, 18); ctx.strokeRect(196, 500, 10, 18);
+  ctx.fillRect(193, 496, 16, 6); ctx.strokeRect(193, 496, 16, 6);
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath(); ctx.arc(214, 514, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#7c3aed';
+  roundRectPath(ctx, 250, 522, 48, 18, 4); ctx.fill(); ctx.stroke();
+  for (const [x, color] of [[262, '#ef4444'], [278, '#38bdf8'], [292, '#f59e0b']]) {
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.arc(x, 518, 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(240, 534); ctx.lineTo(250, 534); ctx.stroke();
+  for (const x of [202, 228, 264, 288]) {
+    ctx.fillStyle = '#1e293b';
+    ctx.beginPath(); ctx.arc(x, 546, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(x, 546, 3.2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
 // Paints a whole panel at the current transform origin.
 export function drawStallPanel(ctx, level, mutatedKinds) {
   const mutated = mutatedKinds instanceof Set ? mutatedKinds : new Set(mutatedKinds);
@@ -511,6 +651,7 @@ export function drawStallPanel(ctx, level, mutatedKinds) {
   drawStringLights(ctx, mutated);
   drawBunting(ctx, mutated);
   drawStallBody(ctx, level);
+  if (level.id === 5) drawToyShopBackdrop(ctx);
   drawShelves(ctx, level, mutated);
   drawTeapot(ctx, level, mutated);
   drawPriceBoard(ctx, level, mutated);
@@ -518,6 +659,7 @@ export function drawStallPanel(ctx, level, mutatedKinds) {
   drawSignBoard(ctx, level, mutated);
   drawAwning(ctx, level, mutated);
   drawGround(ctx, mutated);
+  if (level.id === 5) drawToyShopProps(ctx);
   drawBasket(ctx, level, mutated);
   drawStool(ctx, mutated);
   drawCat(ctx, level, mutated);

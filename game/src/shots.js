@@ -1,0 +1,47 @@
+// shots.js — deterministic staging for the four screenshots (?shot=...).
+// Each shot freezes the clock and effects so the render is reproducible.
+
+export function requestedShot() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('shot');
+}
+
+export function applyShotStaging(state, shot, startLevel) {
+  if (!shot) return false;
+  state.frozen = true;
+  state.now = 4200;
+  if (shot === 'cover') {
+    startLevel(1);
+    state.found = new Set([0, 1, 2]);
+    state.timeLeft = 84;
+    state.score = 360;
+    state.mistakes = 0;
+    state.hintsLeft = 3;
+  } else if (shot === 'campaign') {
+    state.screen = 'campaign';
+    state.progress = {
+      unlocked: 6,
+      stars: { 1: 3, 2: 3, 3: 2, 4: 3, 5: 2 },
+      bestScore: {},
+    };
+  } else if (shot === 'hard') {
+    startLevel(12);
+    state.found = new Set([0, 1]);
+    state.timeLeft = 24;
+    state.score = 520;
+    state.mistakes = 2;
+    state.hintsLeft = 2;
+    state.hintIndex = 2;
+    state.hintUntil = state.now + 60000;
+  } else if (shot === 'result') {
+    startLevel(1);
+    state.found = new Set(state.level.differences.map((_, i) => i));
+    state.mistakes = 0;
+    state.score = 1240;
+    state.screen = 'result';
+    state.result = { won: true, stars: 3, score: 1240, accuracy: 100, timeUsed: 96 };
+  } else {
+    return false;
+  }
+  return true;
+}

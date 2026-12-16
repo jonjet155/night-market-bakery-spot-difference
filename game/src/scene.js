@@ -190,7 +190,7 @@ export function drawAwning(ctx, level, mutated) {
 
 export function drawSignBoard(ctx, level, mutated) {
   const p = level.palette;
-  ctx.fillStyle = mutated.has('sign') ? '#0f766e' : p.sign;
+  ctx.fillStyle = p.sign;
   roundRectPath(ctx, 182, 224, 240, 46, 12);
   ctx.fill();
   ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 3; ctx.stroke();
@@ -199,6 +199,14 @@ export function drawSignBoard(ctx, level, mutated) {
   ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
   if (mutated.has('sign')) {
     drawBlossom(ctx, 216, 247, 13, '#f472b6');
+  } else if (level.id === 12) {
+    // crescent badge: the midnight stall signs itself with the moon
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(212, 247, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff7ed';
+    ctx.beginPath(); ctx.arc(219, 242, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.arc(228, 256, 3.5, 0, Math.PI * 2); ctx.fill();
   } else {
     drawGoodsItem(ctx, level.goods, 216, 262, 30, p.accent);
   }
@@ -241,7 +249,7 @@ export function drawShelves(ctx, level, mutated) {
     { base: 408, cols: [0, 1, 2, 3, 4, 5, 6] },
   ];
   for (const row of rows) {
-    ctx.fillStyle = '#92400e';
+    ctx.fillStyle = level.id === 12 ? '#4c1d95' : '#92400e';
     ctx.fillRect(118, row.base, 448, 10);
     ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.strokeRect(118, row.base, 448, 10);
@@ -252,13 +260,20 @@ export function drawShelves(ctx, level, mutated) {
       const breadShades = ['#e8a04c', '#d97706', '#b45309', '#f0b35e', '#c47b33', '#e5c07b', '#a16207'];
       const palette = level.goods === 'bread' ? breadShades : GOODS_COLORS;
       let color = palette[(col + (row.base === 330 ? 0 : 3) + level.id) % palette.length];
-      if (row.base === 330 && col === 3 && mutated.has('goodsColor')) color = '#1d4ed8';
+      if (row.base === 330 && col === 3 && mutated.has('goodsColor')) {
+        color = level.goods === 'bread' ? '#6b3410' : '#7c3aed';
+      }
       drawGoodsItem(ctx, level.goods, x, row.base, 52, color);
     }
   }
   // pantry jar at the end of the top shelf
   const jarColor = mutated.has('jar') ? '#22c55e' : '#e11d48';
   drawCandyJar(ctx, 522, 330, 54, jarColor);
+  if (level.id === 12) {
+    // midnight shelves carry little jam jars between the loaves
+    for (const x of [181, 367, 429]) drawCandyJar(ctx, x, 330, 30, '#7c3aed');
+    for (const x of [243, 367, 491]) drawCandyJar(ctx, x, 408, 30, '#db2777');
+  }
   // counter row
   ctx.fillStyle = '#7c4a21';
   ctx.fillRect(36, 486, 532, 14);
@@ -268,16 +283,19 @@ export function drawShelves(ctx, level, mutated) {
   ctx.fillRect(36, 500, 532, 8);
   for (let col = 1; col <= 5; col++) {
     if (col === 4 && mutated.has('counterMissing')) continue;
+    if (level.id === 12 && col === 5) continue; // teapot's corner at midnight
     const x = 150 + col * 62;
     const breadShades = ['#e8a04c', '#d97706', '#b45309', '#f0b35e', '#c47b33', '#e5c07b', '#a16207'];
     const palette = level.goods === 'bread' ? breadShades : GOODS_COLORS;
     const color = palette[(col * 2 + level.id) % palette.length];
     drawGoodsItem(ctx, level.goods, x, 486, 50, color);
   }
+  if (level.id === 12) drawGoodsItem(ctx, level.goods, 150, 486, 50, '#d97706');
 }
 
 export function drawTeapot(ctx, level, mutated) {
-  const x = 172, base = 486;
+  // the midnight stall keeps its teapot at the far end of the counter
+  const x = level.id === 12 ? 508 : 172, base = 486;
   const body = mutated.has('teapot') ? '#7c3aed' : level.palette.accent;
   ctx.fillStyle = body;
   ctx.beginPath();
@@ -315,7 +333,28 @@ export function drawPriceBoard(ctx, level, mutated) {
   ctx.fillText('coins', 80, 448);
 }
 
-export function drawFlowerVase(ctx, mutated) {
+export function drawFlowerVase(ctx, level, mutated) {
+  if (level.id === 12) {
+    // a hanging planter on the left post, clear of the price board
+    const x = 84;
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x, 210); ctx.lineTo(x, 322); ctx.stroke();
+    ctx.strokeStyle = '#15803d'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(x, 330);
+    ctx.quadraticCurveTo(x - 4, 316, x, 304);
+    ctx.stroke();
+    if (!mutated.has('flower')) drawBlossom(ctx, x, 296, 16, '#f472b6');
+    ctx.fillStyle = '#7c3aed';
+    ctx.beginPath();
+    ctx.moveTo(x - 18, 326);
+    ctx.lineTo(x + 18, 326);
+    ctx.lineTo(x + 13, 354);
+    ctx.lineTo(x - 13, 354);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+    return;
+  }
   const x = 552, base = 486;
   ctx.fillStyle = '#0284c7';
   ctx.beginPath();
@@ -356,7 +395,7 @@ export function drawGround(ctx, mutated) {
 }
 
 export function drawBasket(ctx, level, mutated) {
-  const x = 88, base = 552;
+  const x = level.id === 12 ? 512 : 88, base = 552;
   if (!mutated.has('basket')) {
     drawGoodsItem(ctx, level.goods, x - 16, base - 26, 42, '#e8a04c');
     drawGoodsItem(ctx, level.goods, x + 16, base - 26, 42, '#ef4444');
@@ -397,8 +436,10 @@ export function drawStool(ctx, mutated) {
   ctx.beginPath(); ctx.moveTo(x - 24, base - 14); ctx.lineTo(x + 24, base - 14); ctx.stroke();
 }
 
-export function drawCat(ctx, mutated) {
-  const x = mutated.has('cat') ? 452 : 512;
+export function drawCat(ctx, level, mutated) {
+  // at midnight the cat claims the left corner instead
+  const home = level.id === 12 ? 118 : 512;
+  const x = mutated.has('cat') ? 452 : home;
   const base = 554;
   ctx.strokeStyle = '#d97706'; ctx.lineWidth = 9; ctx.lineCap = 'round';
   ctx.beginPath();
@@ -466,15 +507,16 @@ export function drawStallPanel(ctx, level, mutatedKinds) {
   drawShelves(ctx, level, mutated);
   drawTeapot(ctx, level, mutated);
   drawPriceBoard(ctx, level, mutated);
-  drawFlowerVase(ctx, mutated);
+  drawFlowerVase(ctx, level, mutated);
   drawSignBoard(ctx, level, mutated);
   drawAwning(ctx, level, mutated);
   drawGround(ctx, mutated);
   drawBasket(ctx, level, mutated);
   drawStool(ctx, mutated);
-  drawCat(ctx, mutated);
+  drawCat(ctx, level, mutated);
   if (level.darkness > 0.3) {
-    ctx.fillStyle = `rgba(10,8,46,${(level.darkness - 0.3) * 0.55})`;
+    const depth = level.id === 12 ? 0.95 : 0.55;
+    ctx.fillStyle = `rgba(10,8,46,${(level.darkness - 0.3) * depth})`;
     ctx.fillRect(0, 0, PANEL_W, PANEL_H);
     const glow = ctx.createRadialGradient(302, 330, 60, 302, 330, 430);
     glow.addColorStop(0, 'rgba(255,190,80,.20)');

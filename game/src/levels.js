@@ -8,7 +8,7 @@ function diff(kind, x, y, r, label) {
 
 // Anchor points shared by the scene painter and the click tester.
 export const ANCHORS = {
-  awning: [302, 164], sign: [302, 247], price: [80, 405], cat: [482, 516],
+  awning: [302, 164], sign: [216, 247], price: [80, 405], cat: [482, 516],
   bulb: [238, 113], moon: [528, 60], bunting: [392, 128], jar: [522, 300],
   goodsMissing: [274, 378], goodsColor: [336, 300], basket: [88, 522],
   chair: [352, 520], smoke: [102, 30], teapot: [172, 456], rug: [262, 534],
@@ -134,13 +134,13 @@ export const LEVELS = [
     ],
   },
   {
-    id: 12, name: 'Midnight Bakery', sign: 'BAKERY', goods: 'bread', price: 12,
+    id: 12, name: 'Midnight Bakery', sign: 'MIDNIGHT', goods: 'bread', price: 12,
     seconds: 210, darkness: 0.5,
-    palette: { awningA: '#be123c', awningB: '#fff7ed', wall: '#ffe8c2', accent: '#0f766e', sign: '#881337' },
+    palette: { awningA: '#3730a3', awningB: '#fef3c7', wall: '#f5deb8', accent: '#b45309', sign: '#1e1b4b' },
     differences: [
       d('sign', 36, 'sign icon'), d('star', 28, 'a bright star'),
-      d('goodsColor', 30, 'loaf colour'), d('flower', 30, 'the vase flower'),
-      d('basket', 36, 'the basket is empty'), d('window', 28, 'a lit window'),
+      d('goodsColor', 30, 'loaf colour'), diff('flower', 84, 302, 30, 'the hanging flower'),
+      diff('basket', 512, 522, 36, 'the basket is empty'), d('window', 28, 'a lit window'),
       d('chair', 38, 'the stool moved'),
     ],
   },

@@ -10,6 +10,7 @@ import { createSoundBox } from './audio.js';
 import { loadProgress, recordLevelResult } from './storage.js';
 import {
   pointsForFind, applyPenalty, completionBonus, awardStars, accuracyPercent,
+  chainBonusSeconds, medalFor,
   WRONG_CLICK_PENALTY, WRONG_CLICK_SECONDS, HINT_PENALTY,
 } from './score.js';
 import { requestedShot, applyShotStaging } from './shots.js';
@@ -26,6 +27,8 @@ const state = {
   score: 0,
   mistakes: 0,
   streak: 0,
+  chain: 0,
+  bestChain: 0,
   hintsLeft: 3,
   hintsUsed: 0,
   timeLeft: 180,
@@ -49,6 +52,8 @@ export function startLevel(levelId) {
   state.score = 0;
   state.mistakes = 0;
   state.streak = 0;
+  state.chain = 0;
+  state.bestChain = 0;
   state.hintsLeft = 3;
   state.hintsUsed = 0;
   state.timeLeft = state.level.seconds;
@@ -90,7 +95,8 @@ function burstParticles(panelOrigin, diff) {
 }
 
 function finishLevel(won) {
-  const timeUsed = state.level.seconds - Math.max(0, state.timeLeft);
+  // chain bonuses add time back, so clamp: a fast finish never goes negative
+  const timeUsed = Math.max(0, state.level.seconds - Math.max(0, state.timeLeft));
   if (won) {
     state.score += completionBonus(state.timeLeft);
     const stars = awardStars(state.mistakes, state.hintsUsed);
@@ -98,12 +104,15 @@ function finishLevel(won) {
     state.result = {
       won: true, stars, score: state.score,
       accuracy: accuracyPercent(state.found.size, state.mistakes), timeUsed,
+      bestChain: state.bestChain,
+      medal: medalFor(timeUsed, state.level.goldSeconds),
     };
     sound.playWin();
   } else {
     state.result = {
       won: false, stars: 0, score: state.score,
       accuracy: accuracyPercent(state.found.size, state.mistakes), timeUsed,
+      bestChain: state.bestChain, medal: null,
     };
     sound.playWrong();
   }
@@ -116,6 +125,9 @@ function registerFind(index, panelOrigin) {
   state.found.add(index);
   state.score += pointsForFind(state.streak);
   state.streak += 1;
+  state.chain += 1;
+  state.bestChain = Math.max(state.bestChain, state.chain);
+  state.timeLeft += chainBonusSeconds(state.chain);
   if (state.hintIndex === index) state.hintUntil = 0;
   burstParticles(panelOrigin, diff);
   sound.playFind(state.streak);
@@ -125,6 +137,7 @@ function registerFind(index, panelOrigin) {
 function registerMistake(x, y) {
   state.mistakes += 1;
   state.streak = 0;
+  state.chain = 0;
   state.score = applyPenalty(state.score, WRONG_CLICK_PENALTY);
   state.timeLeft = Math.max(0, state.timeLeft - WRONG_CLICK_SECONDS);
   state.shakeUntil = state.now + 380;
@@ -143,6 +156,7 @@ export function useHint() {
   state.hintUntil = state.now + 2600;
   state.hintsLeft -= 1;
   state.hintsUsed += 1;
+  state.chain = 0;
   state.score = applyPenalty(state.score, HINT_PENALTY);
   sound.playHint();
 }

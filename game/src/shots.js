@@ -26,20 +26,27 @@ export function applyShotStaging(state, shot, startLevel) {
     };
   } else if (shot === 'hard') {
     startLevel(12);
-    state.found = new Set([0, 1]);
+    state.found = new Set([0, 1, 2]);
     state.timeLeft = 24;
-    state.score = 520;
+    state.score = 610;
     state.mistakes = 2;
+    state.chain = 3;
+    state.bestChain = 3;
     state.hintsLeft = 2;
-    state.hintIndex = 2;
+    state.hintIndex = 3;
     state.hintUntil = state.now + 60000;
   } else if (shot === 'result') {
     startLevel(1);
     state.found = new Set(state.level.differences.map((_, i) => i));
     state.mistakes = 0;
     state.score = 1240;
+    state.chain = 5;
+    state.bestChain = 5;
     state.screen = 'result';
-    state.result = { won: true, stars: 3, score: 1240, accuracy: 100, timeUsed: 96 };
+    state.result = {
+      won: true, stars: 3, score: 1240, accuracy: 100, timeUsed: 62,
+      bestChain: 5, medal: 'Gold',
+    };
   } else {
     return false;
   }

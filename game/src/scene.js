@@ -244,6 +244,10 @@ export function drawStallBody(ctx, level) {
 }
 
 export function drawShelves(ctx, level, mutated) {
+  // Twin Hunt stalls stock rows of identical twins; the mutated panel
+  // recolours exactly one twin per shelf row.
+  const twinHunt = level.mode === 'twin-hunt';
+  const twinColor = level.goods === 'satay' ? '#65a30d' : '#2563eb';
   const rows = [
     { base: 330, cols: [0, 1, 2, 3, 4, 5] },
     { base: 408, cols: [0, 1, 2, 3, 4, 5, 6] },
@@ -260,6 +264,9 @@ export function drawShelves(ctx, level, mutated) {
       const breadShades = ['#e8a04c', '#d97706', '#b45309', '#f0b35e', '#c47b33', '#e5c07b', '#a16207'];
       const palette = level.goods === 'bread' ? breadShades : GOODS_COLORS;
       let color = palette[(col + (row.base === 330 ? 0 : 3) + level.id) % palette.length];
+      if (twinHunt) color = level.palette.accent;
+      if (row.base === 330 && col === 4 && mutated.has('twinTop')) color = twinColor;
+      if (row.base === 408 && col === 1 && mutated.has('twinBottom')) color = twinColor;
       if (row.base === 330 && col === 3 && mutated.has('goodsColor')) {
         color = level.goods === 'bread' ? '#6b3410' : '#7c3aed';
       }
@@ -287,7 +294,7 @@ export function drawShelves(ctx, level, mutated) {
     const x = 150 + col * 62;
     const breadShades = ['#e8a04c', '#d97706', '#b45309', '#f0b35e', '#c47b33', '#e5c07b', '#a16207'];
     const palette = level.goods === 'bread' ? breadShades : GOODS_COLORS;
-    const color = palette[(col * 2 + level.id) % palette.length];
+    const color = twinHunt ? level.palette.accent : palette[(col * 2 + level.id) % palette.length];
     drawGoodsItem(ctx, level.goods, x, 486, 50, color);
   }
   if (level.id === 12) drawGoodsItem(ctx, level.goods, 150, 486, 50, '#d97706');

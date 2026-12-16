@@ -2,7 +2,7 @@
 import { LEVELS, totalDifferences } from './levels.js';
 import { drawStallPanel, PANEL_W, PANEL_H } from './scene.js';
 import { drawGoodsItem } from './goods.js';
-import { formatClock } from './score.js';
+import { formatClock, medalFor } from './score.js';
 import { totalStars } from './storage.js';
 
 export const STAGE_W = 1280;
@@ -133,7 +133,8 @@ export function drawPlayScreen(ctx, state) {
   ctx.fillText('NIGHT MARKET BAKERY', 24, 44);
   ctx.fillStyle = '#fcd34d';
   ctx.font = 'bold 21px Georgia, serif';
-  ctx.fillText(`Spot the Difference  ·  Level ${state.level.id} — ${state.level.name}`, 26, 74);
+  const modeSuffix = state.level.mode === 'twin-hunt' ? ' · Twin Hunt' : '';
+  ctx.fillText(`Spot the Difference  ·  Level ${state.level.id} — ${state.level.name}${modeSuffix}`, 26, 74);
 
   drawPill(ctx, 560, 14, 252, 'FOUND', `${foundCount}/${total} · ${remaining} TO GO`);
   drawPill(ctx, 826, 14, 128, 'TIME', formatClock(state.timeLeft), state.timeLeft < 30);
@@ -193,6 +194,19 @@ export function drawPlayScreen(ctx, state) {
       ctx.lineCap = 'butt';
     }
   }
+  // slim chain indicator beside the pips, only while a chain is paying out
+  if (state.chain >= 2) {
+    const chainX = 24 + total * 34 + 16;
+    ctx.fillStyle = '#14532d';
+    ctx.beginPath();
+    ctx.roundRect(chainX, 746, 196, 32, 16);
+    ctx.fill();
+    ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = '#dcfce7';
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(`CHAIN x${state.chain} · +2s`, chainX + 98, 768);
+  }
   drawButton(ctx, state, 700, 682, 168, 56, `HINT (${state.hintsLeft})`, 'hint', { primary: state.hintsLeft > 0 });
   drawButton(ctx, state, 882, 682, 118, 56, 'PAUSE', 'pause');
   drawButton(ctx, state, 1014, 682, 118, 56, 'MAP', 'map');
@@ -220,7 +234,7 @@ function drawStar(ctx, x, y, r, filled) {
 
 export function campaignNodePositions() {
   const positions = [];
-  const rows = [240, 414, 588];
+  const rows = [220, 398, 572];
   rows.forEach((y, row) => {
     const xs = row === 1 ? [1020, 740, 460, 180] : [180, 460, 740, 1020];
     xs.forEach((x) => positions.push({ x, y }));
@@ -230,19 +244,63 @@ export function campaignNodePositions() {
 
 export function drawCampaignScreen(ctx, state) {
   drawNightBackdrop(ctx);
-  // distant rooftops and a string of market lights
+  // warm market glow behind the street, then two rooftop layers:
+  // far silhouettes in violet, near ones almost black (static parallax)
+  const glow = ctx.createRadialGradient(640, 430, 80, 640, 430, 720);
+  glow.addColorStop(0, 'rgba(255,176,66,.16)');
+  glow.addColorStop(1, 'rgba(255,176,66,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+  const farRoofs = [[-20, 648, 240], [200, 622, 210], [400, 656, 250], [640, 628, 220], [850, 652, 240], [1080, 624, 230]];
+  ctx.fillStyle = '#2a2266';
+  for (const [x, y, w] of farRoofs) {
+    ctx.fillRect(x, y, w, 800 - y);
+    ctx.beginPath();
+    ctx.moveTo(x - 8, y); ctx.lineTo(x + w / 2, y - 42); ctx.lineTo(x + w + 8, y);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#fbbf24';
+  for (let i = 0; i < 30; i++) {
+    const x = (i * 211) % 1240 + 14;
+    const y = 652 + ((i * 53) % 58);
+    ctx.globalAlpha = 0.22 + ((i * 29) % 40) / 100;
+    ctx.fillRect(x, y, 7, 10);
+  }
+  ctx.globalAlpha = 1;
   ctx.fillStyle = '#141038';
-  const roofs = [[0, 690, 220], [190, 720, 260], [430, 685, 240], [650, 725, 280], [910, 690, 220], [1110, 720, 200]];
-  for (const [x, y, w] of roofs) ctx.fillRect(x, y, w, 800 - y);
+  const roofs = [[0, 706, 220], [190, 734, 260], [430, 700, 240], [650, 738, 280], [910, 704, 220], [1110, 732, 200]];
+  for (const [x, y, w] of roofs) {
+    ctx.fillRect(x, y, w, 800 - y);
+    ctx.beginPath();
+    ctx.moveTo(x - 6, y); ctx.lineTo(x + w / 2, y - 30); ctx.lineTo(x + w + 6, y);
+    ctx.closePath(); ctx.fill();
+  }
   ctx.fillStyle = '#fbbf24';
   for (let i = 0; i < 46; i++) {
     const x = (i * 173) % 1240 + 18;
-    const y = 706 + ((i * 67) % 74);
+    const y = 720 + ((i * 67) % 62);
     ctx.globalAlpha = 0.35 + ((i * 29) % 60) / 100;
     ctx.fillRect(x, y, 9, 12);
   }
   ctx.globalAlpha = 1;
+  // two strings of hanging lamps: a small dim far string up high and
+  // the bright near string below the title
   const bulbColors = ['#fbbf24', '#f472b6', '#38bdf8', '#4ade80'];
+  ctx.strokeStyle = 'rgba(10,8,40,.55)'; ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  for (let x = 0; x <= STAGE_W; x += 16) {
+    const y = 146 + Math.sin((x / STAGE_W) * Math.PI * 2 + 1.2) * 9;
+    if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  for (let i = 0; i < 21; i++) {
+    const x = 30 + i * 62;
+    const y = 146 + Math.sin((x / STAGE_W) * Math.PI * 2 + 1.2) * 9;
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = bulbColors[i % 4];
+    ctx.beginPath(); ctx.arc(x, y + 9, 5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(10,8,40,.8)'; ctx.lineWidth = 2.5;
   ctx.beginPath();
   for (let x = 0; x <= STAGE_W; x += 16) {
@@ -253,6 +311,8 @@ export function drawCampaignScreen(ctx, state) {
   for (let i = 0; i < 17; i++) {
     const x = 40 + i * 75;
     const y = 118 + Math.sin((x / STAGE_W) * Math.PI * 2) * 13;
+    ctx.fillStyle = bulbColors[i % 4] + '44';
+    ctx.beginPath(); ctx.arc(x, y + 13, 15, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = bulbColors[i % 4];
     ctx.beginPath(); ctx.arc(x, y + 13, 8, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = INK; ctx.lineWidth = 1.8; ctx.stroke();
@@ -296,46 +356,74 @@ export function drawCampaignScreen(ctx, state) {
     const unlocked = level.id <= state.progress.unlocked;
     const isNext = level.id === state.progress.unlocked && !(state.progress.stars[level.id] > 0);
     const isFinal = level.id === 12;
-    const r = isFinal ? 62 : 52;
+    const r = isFinal ? 52 : 44;
     if (isNext) {
       const pulse = 6 + Math.sin(state.now * 0.005) * 4;
       ctx.strokeStyle = 'rgba(250,204,21,.9)';
       ctx.lineWidth = 5;
       ctx.beginPath(); ctx.arc(pos.x, pos.y, r + pulse, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.fillStyle = unlocked ? level.palette.wall : '#3b3870';
+    ctx.fillStyle = unlocked ? level.palette.wall : '#57529e';
     ctx.beginPath(); ctx.arc(pos.x, pos.y, r, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = isFinal ? '#facc15' : level.palette.awningA;
     ctx.lineWidth = isFinal ? 7 : 5;
     ctx.stroke();
-    if (unlocked) {
-      drawGoodsItem(ctx, level.goods, pos.x, pos.y + 30, 48, level.palette.accent);
-      ctx.fillStyle = INK;
-      ctx.font = 'bold 19px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(String(level.id), pos.x, pos.y - 32);
-    } else {
-      // drawn padlock, so locked stalls read at thumbnail size too
-      ctx.strokeStyle = '#c7d2fe';
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.arc(pos.x, pos.y - 8, 17, Math.PI, 0);
-      ctx.stroke();
-      ctx.fillStyle = '#c7d2fe';
-      ctx.beginPath();
-      ctx.roundRect(pos.x - 24, pos.y - 10, 48, 40, 8);
-      ctx.fill();
-      ctx.fillStyle = '#3b3870';
-      ctx.beginPath(); ctx.arc(pos.x, pos.y + 6, 7, 0, Math.PI * 2); ctx.fill();
-      ctx.fillRect(pos.x - 3.5, pos.y + 6, 7, 13);
+    // the stall icon always shows; locked stalls are dimmed under a
+    // violet veil with a small padlock badge in the node's corner
+    ctx.save();
+    ctx.beginPath(); ctx.arc(pos.x, pos.y, r - 3, 0, Math.PI * 2); ctx.clip();
+    if (!unlocked) ctx.globalAlpha = 0.82;
+    drawGoodsItem(ctx, level.goods, pos.x, pos.y + 28, 42, level.palette.accent);
+    ctx.restore();
+    if (!unlocked) {
+      ctx.fillStyle = 'rgba(43,38,96,.26)';
+      ctx.beginPath(); ctx.arc(pos.x, pos.y, r - 3, 0, Math.PI * 2); ctx.fill();
+      const bx = pos.x + r * 0.72;
+      const by = pos.y + r * 0.72;
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath(); ctx.arc(bx, by, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#c7d2fe'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.strokeStyle = '#e0e7ff'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(bx, by - 2, 5.5, Math.PI, 0); ctx.stroke();
+      ctx.fillStyle = '#e0e7ff';
+      ctx.beginPath(); ctx.roundRect(bx - 7.5, by - 2, 15, 11, 3); ctx.fill();
+      ctx.fillStyle = '#1e1b4b';
+      ctx.beginPath(); ctx.arc(bx, by + 3.5, 2.4, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = unlocked ? '#ffffff' : '#8b93c9';
+    ctx.fillStyle = unlocked ? INK : '#c7d2fe';
+    ctx.font = 'bold 18px Georgia, serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(level.id), pos.x, pos.y - r + 22);
+    ctx.fillStyle = unlocked ? '#ffffff' : '#a5b4fc';
     ctx.font = 'bold 20px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(level.name, pos.x, pos.y + r + 26);
+    const nameY = pos.y + r + 24;
+    ctx.fillText(level.name, pos.x, nameY);
+    // slim special-stall label under the name (Twin Hunt / Finale)
+    let starsY = nameY + 22;
+    if (level.tag) {
+      ctx.font = 'bold 14px Georgia, serif';
+      const tagW = ctx.measureText(level.tag).width + 22;
+      ctx.fillStyle = isFinal ? '#7c2d12' : '#0e7490';
+      ctx.beginPath();
+      ctx.roundRect(pos.x - tagW / 2, nameY + 6, tagW, 21, 10.5);
+      ctx.fill();
+      ctx.strokeStyle = isFinal ? '#facc15' : '#67e8f9';
+      ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = isFinal ? '#fde68a' : '#ecfeff';
+      ctx.fillText(level.tag, pos.x, nameY + 21);
+      starsY = nameY + 40;
+    }
     const stars = state.progress.stars[level.id] || 0;
     for (let s = 0; s < 3; s++) {
-      drawStar(ctx, pos.x - 26 + s * 26, pos.y + r + 48, 11, s < stars);
+      drawStar(ctx, pos.x - 24 + s * 24, starsY, 10.5, s < stars);
+    }
+    // gold-time target under the stars of every open stall
+    if (unlocked) {
+      ctx.fillStyle = '#fcd34d';
+      ctx.font = 'bold 15px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`Gold ${formatClock(level.goldSeconds)}`, pos.x, starsY + 22);
     }
     if (unlocked) {
       state.buttons.push({ x: pos.x - r, y: pos.y - r, w: r * 2, h: r * 2, action: `level:${level.id}` });
@@ -362,7 +450,8 @@ export function drawResultScreen(ctx, state) {
   ctx.fillText(result.won ? 'STALL COMPLETE!' : "TIME'S UP!", 36, 62);
   ctx.fillStyle = '#fcd34d';
   ctx.font = 'bold 23px Georgia, serif';
-  ctx.fillText(`Level ${state.level.id} — ${state.level.name}`, 38, 98);
+  const resultMode = state.level.mode === 'twin-hunt' ? ' · Twin Hunt' : '';
+  ctx.fillText(`Level ${state.level.id} — ${state.level.name}${resultMode}`, 38, 98);
 
   ctx.save();
   ctx.translate(36, 128);
@@ -386,33 +475,68 @@ export function drawResultScreen(ctx, state) {
 
   if (result.won) {
     for (let s = 0; s < 3; s++) {
-      drawStar(ctx, cardX + cardW / 2 - 92 + s * 92, cardY + 92, 44, s < result.stars);
+      drawStar(ctx, cardX + cardW / 2 - 84 + s * 84, cardY + 78, 40, s < result.stars);
     }
     ctx.fillStyle = INK;
     ctx.font = 'bold 27px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(result.stars === 3 ? 'Perfect eyes!' : result.stars === 2 ? 'Sharp hunting!' : 'You found them all!', cardX + cardW / 2, cardY + 172);
+    ctx.fillText(result.stars === 3 ? 'Perfect eyes!' : result.stars === 2 ? 'Sharp hunting!' : 'You found them all!', cardX + cardW / 2, cardY + 150);
   } else {
     ctx.fillStyle = INK;
     ctx.font = 'bold 27px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText(`${state.found.size} of ${state.level.differences.length} differences found`, cardX + cardW / 2, cardY + 110);
+    ctx.fillText(`${state.found.size} of ${state.level.differences.length} differences found`, cardX + cardW / 2, cardY + 96);
     ctx.font = '21px Georgia, serif';
-    ctx.fillText('The market stays open — try once more.', cardX + cardW / 2, cardY + 150);
+    ctx.fillText('The market stays open — try once more.', cardX + cardW / 2, cardY + 134);
   }
+
+  // medal row: medal disc + gold target against your time
+  const medal = result.won ? (result.medal || medalFor(result.timeUsed, state.level.goldSeconds)) : null;
+  const medalColors = { Gold: '#f59e0b', Silver: '#9ca3af', Bronze: '#b45309' };
+  const medalRowY = cardY + 168;
+  ctx.fillStyle = '#fffbeb';
+  ctx.beginPath();
+  ctx.roundRect(cardX + 36, medalRowY, cardW - 72, 52, 16);
+  ctx.fill();
+  ctx.strokeStyle = '#e7c98a'; ctx.lineWidth = 2.5; ctx.stroke();
+  if (medal) {
+    const mx = cardX + 74;
+    const my = medalRowY + 28;
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.moveTo(mx - 11, my - 16); ctx.lineTo(mx - 2, my - 8); ctx.lineTo(mx - 7, my + 4); ctx.lineTo(mx - 14, my - 2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#2563eb';
+    ctx.beginPath();
+    ctx.moveTo(mx + 11, my - 16); ctx.lineTo(mx + 2, my - 8); ctx.lineTo(mx + 7, my + 4); ctx.lineTo(mx + 14, my - 2);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = medalColors[medal];
+    ctx.beginPath(); ctx.arc(mx, my + 2, 17, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mx, my + 2, 11.5, 0, Math.PI * 2); ctx.stroke();
+    drawStar(ctx, mx, my + 2, 8, true);
+  }
+  ctx.fillStyle = INK;
+  ctx.font = 'bold 20px Georgia, serif';
+  ctx.textAlign = 'center';
+  const medalText = medal
+    ? `${medal} medal  ·  Gold target ${formatClock(state.level.goldSeconds)}  ·  Your time ${formatClock(result.timeUsed)}`
+    : `Gold target ${formatClock(state.level.goldSeconds)}  ·  Your time ${formatClock(result.timeUsed)}`;
+  ctx.fillText(medalText, cardX + cardW / 2 + (medal ? 30 : 0), medalRowY + 34);
 
   const stats = [
     ['SCORE', String(result.score)],
     ['ACCURACY', `${result.accuracy}%`],
-    ['TIME', formatClock(result.timeUsed)],
+    ['BEST CHAIN', `x${result.bestChain ?? state.bestChain ?? 0}`],
     ['MISTAKES', String(state.mistakes)],
   ];
   stats.forEach(([label, value], i) => {
     const x = cardX + 36 + (i % 2) * 272;
-    const y = cardY + 206 + Math.floor(i / 2) * 104;
+    const y = cardY + 232 + Math.floor(i / 2) * 92;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.roundRect(x, y, 252, 88, 16);
+    ctx.roundRect(x, y, 252, 84, 16);
     ctx.fill();
     ctx.strokeStyle = '#e7c98a'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = '#92400e';
@@ -437,7 +561,7 @@ export function drawResultScreen(ctx, state) {
     ctx.fillStyle = '#92400e';
     ctx.font = '17px Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('Press M for the market map', cardX + cardW / 2, buttonY - 14);
+    ctx.fillText('Press M for the market map', cardX + cardW / 2, buttonY - 8);
   }
 }
 

@@ -25,9 +25,9 @@ export function applyShotStaging(state, shot, startLevel) {
       bestScore: {},
     };
   } else if (shot === 'hard') {
-    // Toy Shop, not a third bakery: the contact sheet already shows the
-    // Bakery on the cover and the result, so this shot sells scene
-    // variety — violet awning, toy balls, balloons, teddy, toy train.
+    // Toy Shop, not a second bakery: the contact sheet already shows
+    // the Bakery on the cover, so this shot sells scene variety —
+    // violet awning, toy balls, balloons, teddy, toy train.
     startLevel(5);
     state.found = new Set([2, 4, 5]);
     state.timeLeft = 24;
@@ -39,16 +39,19 @@ export function applyShotStaging(state, shot, startLevel) {
     state.hintIndex = 1;
     state.hintUntil = state.now + 60000;
   } else if (shot === 'result') {
-    startLevel(1);
+    // Satay Grill, not a second bakery: the cover already shows the
+    // Bakery and the hard shot the Toy Shop, so the result sells a
+    // fourth world — dark bamboo wall, red lanterns, grill fire.
+    startLevel(4);
     state.found = new Set(state.level.differences.map((_, i) => i));
     state.mistakes = 0;
-    state.score = 1240;
-    state.chain = 5;
-    state.bestChain = 5;
+    state.score = 1180;
+    state.chain = 6;
+    state.bestChain = 6;
     state.screen = 'result';
     state.result = {
-      won: true, stars: 3, score: 1240, accuracy: 100, timeUsed: 62,
-      bestChain: 5, medal: 'Gold',
+      won: true, stars: 3, score: 1180, accuracy: 100, timeUsed: 48,
+      bestChain: 6, medal: 'Gold',
     };
   } else {
     return false;

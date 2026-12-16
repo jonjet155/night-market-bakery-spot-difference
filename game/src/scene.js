@@ -638,6 +638,205 @@ export function drawToyShopProps(ctx) {
   }
 }
 
+// The Satay Grill gets its own dressing so it reads as a different
+// world at thumbnail size, not the bakery recoloured: a dark bamboo
+// wall lit by grill-fire glow (against the Bakery's cream and the Toy
+// Shop's lilac), ketupat and chilli strings hanging by the sign, red
+// paper lanterns, and a charcoal grill cart with skewers over glowing
+// coals in front of the counter. Every prop is identical in both
+// panels and clear of the level's difference anchors (chimney smoke,
+// chalk price, cat, counter skewers, the two twin skewers). No extra
+// smoke: the chimney smoke is itself a difference here.
+function drawKetupat(ctx, x, y) {
+  ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x, y - 24); ctx.stroke();
+  ctx.fillStyle = '#65a30d';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 24); ctx.lineTo(x + 18, y); ctx.lineTo(x, y + 24); ctx.lineTo(x - 18, y);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(54,83,20,.8)'; ctx.lineWidth = 2;
+  for (const t of [-0.5, 0, 0.5]) {
+    ctx.beginPath();
+    ctx.moveTo(x - 18 + Math.abs(t) * 18, y + t * 24);
+    ctx.lineTo(x + 18 - Math.abs(t) * 18, y + t * 24);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + t * 18, y - 24 + Math.abs(t) * 24);
+    ctx.lineTo(x + t * 18, y + 24 - Math.abs(t) * 24);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y + 24); ctx.lineTo(x - 5, y + 38);
+  ctx.moveTo(x, y + 24); ctx.lineTo(x + 5, y + 38);
+  ctx.stroke();
+  ctx.lineCap = 'butt';
+}
+
+export function drawSatayBackdrop(ctx) {
+  // dark bamboo wall: the one dark interior in the market
+  const grad = ctx.createLinearGradient(0, 196, 0, 506);
+  grad.addColorStop(0, '#0f2a22');
+  grad.addColorStop(0.6, '#173c30');
+  grad.addColorStop(1, '#1e4a38');
+  ctx.fillStyle = grad;
+  ctx.fillRect(36, 196, 532, 310);
+  for (let i = 0; i < 14; i++) {
+    const x = 36 + i * 38;
+    ctx.fillStyle = i % 2 ? 'rgba(255,255,255,.045)' : 'rgba(0,0,0,.16)';
+    ctx.fillRect(x, 196, 38, 310);
+    ctx.strokeStyle = 'rgba(6,24,18,.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x, 506); ctx.stroke();
+    ctx.strokeStyle = 'rgba(190,242,100,.10)';
+    for (const y of [252, 330, 408]) {
+      ctx.beginPath(); ctx.moveTo(x + 3, y + (i % 3) * 9); ctx.lineTo(x + 35, y + (i % 3) * 9); ctx.stroke();
+    }
+  }
+  // grill-fire glow washing up the wall behind the shelves
+  const glow = ctx.createRadialGradient(302, 470, 40, 302, 470, 380);
+  glow.addColorStop(0, 'rgba(255,138,42,.34)');
+  glow.addColorStop(0.55, 'rgba(255,110,30,.14)');
+  glow.addColorStop(1, 'rgba(255,110,30,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(36, 196, 532, 310);
+  ctx.strokeStyle = INK; ctx.lineWidth = 3;
+  ctx.strokeRect(36, 196, 532, 310);
+  // ketupat hanging either side of the sign board
+  drawKetupat(ctx, 150, 252);
+  drawKetupat(ctx, 454, 252);
+  // chilli-and-garlic strings down both posts
+  for (const [x, bottom] of [[58, 332], [546, 266]]) {
+    ctx.strokeStyle = 'rgba(20,14,8,.85)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x, 202); ctx.lineTo(x, bottom); ctx.stroke();
+    for (let y = 218, i = 0; y < bottom; y += 24, i++) {
+      if (i % 2 === 0) {
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(x - 5, y - 8);
+        ctx.quadraticCurveTo(x + 9, y - 2, x + 3, y + 12);
+        ctx.quadraticCurveTo(x - 3, y + 2, x - 5, y - 8);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(x - 6, y - 11, 9, 5);
+      } else {
+        ctx.fillStyle = '#fef3c7';
+        ctx.beginPath(); ctx.ellipse(x, y + 2, 7.5, 10, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.strokeStyle = 'rgba(146,64,14,.6)';
+        ctx.beginPath(); ctx.moveTo(x, y - 7); ctx.lineTo(x, y + 11); ctx.stroke();
+      }
+    }
+  }
+}
+
+export function drawSatayProps(ctx) {
+  // red paper lanterns where the other stalls hang plain lamps
+  for (const x of [96, 508]) {
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x, 196); ctx.lineTo(x, 214); ctx.stroke();
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(x - 10, 212, 20, 7);
+    ctx.strokeRect(x - 10, 212, 20, 7);
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath(); ctx.ellipse(x, 240, 27, 22, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.strokeStyle = 'rgba(127,29,29,.75)'; ctx.lineWidth = 2;
+    for (const rx of [9, 18]) {
+      ctx.beginPath(); ctx.ellipse(x, 240, rx, 22, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.fillStyle = '#fde68a';
+    ctx.beginPath(); ctx.ellipse(x - 9, 232, 6, 9, -0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(x - 10, 260, 20, 7);
+    ctx.strokeStyle = INK; ctx.strokeRect(x - 10, 260, 20, 7);
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const dx of [-6, 0, 6]) {
+      ctx.beginPath(); ctx.moveTo(x + dx, 267); ctx.lineTo(x + dx, 284); ctx.stroke();
+    }
+    ctx.lineCap = 'butt';
+  }
+  // the grill cart in front of the counter: charcoal trough, glowing
+  // coals, flame tongues and a row of skewers over the fire. It stops
+  // short of the cat's corner and sits above the stool and basket.
+  const gx0 = 124, gx1 = 420;
+  ctx.fillStyle = '#1c1917';
+  ctx.beginPath();
+  ctx.moveTo(gx0, 496); ctx.lineTo(gx1, 496); ctx.lineTo(gx1 - 14, 524); ctx.lineTo(gx0 + 14, 524);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = '#44403c';
+  ctx.fillRect(gx0 - 4, 490, gx1 - gx0 + 8, 9);
+  ctx.strokeRect(gx0 - 4, 490, gx1 - gx0 + 8, 9);
+  // firelight halo spilling off the coals onto the counter front
+  const fireGlow = ctx.createRadialGradient(272, 492, 20, 272, 492, 210);
+  fireGlow.addColorStop(0, 'rgba(255,150,50,.45)');
+  fireGlow.addColorStop(1, 'rgba(255,120,30,0)');
+  ctx.fillStyle = fireGlow;
+  ctx.beginPath(); ctx.ellipse(272, 490, 205, 42, 0, 0, Math.PI * 2); ctx.fill();
+  // glowing coals along the trough
+  for (let i = 0; i < 16; i++) {
+    const x = gx0 + 16 + i * 17.5;
+    ctx.fillStyle = i % 3 === 0 ? '#fbbf24' : i % 3 === 1 ? '#f97316' : '#dc2626';
+    ctx.beginPath(); ctx.ellipse(x, 493, 9, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // flame tongues licking up between the skewers, kept below the
+  // counter row so the missing-skewer difference stays clean
+  for (let i = 0; i < 9; i++) {
+    const x = gx0 + 30 + i * 32;
+    const h = x > 340 ? 13 + (i % 3) * 3 : 21 + (i % 3) * 6;
+    ctx.fillStyle = 'rgba(249,115,22,.92)';
+    ctx.beginPath();
+    ctx.moveTo(x - 8, 492);
+    ctx.quadraticCurveTo(x - 7, 492 - h * 0.6, x, 492 - h);
+    ctx.quadraticCurveTo(x + 7, 492 - h * 0.6, x + 8, 492);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(x - 4, 492);
+    ctx.quadraticCurveTo(x - 3, 492 - h * 0.4, x, 492 - h * 0.62);
+    ctx.quadraticCurveTo(x + 3, 492 - h * 0.4, x + 4, 492);
+    ctx.closePath(); ctx.fill();
+  }
+  // skewers laid across the coals, handles toward the customer
+  for (let i = 0; i < 7; i++) {
+    const x = gx0 + 34 + i * 42;
+    ctx.strokeStyle = '#d6a35c'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 16, 478); ctx.lineTo(x + 20, 502); ctx.stroke();
+    ctx.lineCap = 'butt';
+    for (let j = 0; j < 3; j++) {
+      const t = j / 2;
+      const mx = x - 12 + t * 20;
+      const my = 481 + t * 13;
+      ctx.save();
+      ctx.translate(mx, my);
+      ctx.rotate(0.6);
+      ctx.fillStyle = j === 1 ? '#b45309' : '#ea580c';
+      ctx.fillRect(-8, -7, 16, 14);
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.strokeRect(-8, -7, 16, 14);
+      ctx.restore();
+    }
+  }
+  // one big spoked cart wheel, clear of the basket and the stool
+  const wx = 164, wy = 534;
+  ctx.fillStyle = '#292524';
+  ctx.beginPath(); ctx.arc(wx, wy, 21, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.strokeStyle = '#a8a29e'; ctx.lineWidth = 3;
+  for (let i = 0; i < 6; i++) {
+    const a = i * Math.PI / 3 + 0.4;
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx + Math.cos(a) * 18, wy + Math.sin(a) * 18);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#f59e0b';
+  ctx.beginPath(); ctx.arc(wx, wy, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke();
+}
+
 // Paints a whole panel at the current transform origin.
 export function drawStallPanel(ctx, level, mutatedKinds) {
   const mutated = mutatedKinds instanceof Set ? mutatedKinds : new Set(mutatedKinds);
@@ -651,6 +850,7 @@ export function drawStallPanel(ctx, level, mutatedKinds) {
   drawStringLights(ctx, mutated);
   drawBunting(ctx, mutated);
   drawStallBody(ctx, level);
+  if (level.id === 4) drawSatayBackdrop(ctx);
   if (level.id === 5) drawToyShopBackdrop(ctx);
   drawShelves(ctx, level, mutated);
   drawTeapot(ctx, level, mutated);
@@ -659,6 +859,7 @@ export function drawStallPanel(ctx, level, mutatedKinds) {
   drawSignBoard(ctx, level, mutated);
   drawAwning(ctx, level, mutated);
   drawGround(ctx, mutated);
+  if (level.id === 4) drawSatayProps(ctx);
   if (level.id === 5) drawToyShopProps(ctx);
   drawBasket(ctx, level, mutated);
   drawStool(ctx, mutated);
